@@ -16,6 +16,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
+# Two looks share the same content and data: v1 is the graded site at docs/, v2 is the
+# ui-ux-pro-max redesign (UST gold and black) previewed at docs/v2/.
+THEMES = {
+    "v1": {"out": ROOT / "docs", "src": ROOT / "src",
+           "fonts": "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap",
+           "extra_head": ""},
+    "v2": {"out": ROOT / "docs" / "v2", "src": ROOT / "src" / "v2",
+           "fonts": "https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Source+Sans+3:wght@400;500;600;700&display=swap",
+           "extra_head": '<meta name="robots" content="noindex">\n'},
+}
+THEME = THEMES["v1"]
 esc = html.escape
 
 
@@ -455,8 +466,8 @@ def render(page, body, lead):
 <meta name="description" content="{esc(SITE['title'])}: {esc(page['name'])}. {esc(SITE['group'])}, {esc(SITE['section'])}, {esc(SITE['course'])}, University of Santo Tomas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link href="{THEME['fonts']}" rel="stylesheet">
+{THEME['extra_head']}<link rel="stylesheet" href="style.css">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -506,35 +517,47 @@ def parse_fragment(path):
     return raw, lead
 
 
-def main():
-    if OUT.exists():
-        shutil.rmtree(OUT)
-    OUT.mkdir()
-    (OUT / "assets").mkdir()
+def build_theme(name):
+    global THEME
+    THEME = THEMES[name]
+    out, src = THEME["out"], THEME["src"]
+    if out.exists():
+        for child in out.iterdir():  # clear old output, but never another theme's folder inside it
+            if name == "v1" and child.name == "v2":
+                continue
+            shutil.rmtree(child) if child.is_dir() else child.unlink()
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "assets").mkdir()
     problems = []
     for page in SITE["pages"]:
-        src = ROOT / "content" / page["file"]
-        body, lead = parse_fragment(src)
+        frag = ROOT / "content" / page["file"]
+        body, lead = parse_fragment(frag)
         page_html = render(page, fill(body), fill(lead))
         page_html = re.sub(r"<!--.*?-->\s*", "", page_html, flags=re.S)  # group notes stay in the source only
         visible = re.sub(r"<[^>]+>", " ", page_html)
         for bad in ("CONFIRM", "TODO", "lorem", "{{"):
             if bad.lower() in visible.lower():
                 problems.append(f"{page['file']}: contains '{bad}'")
-        (OUT / page["file"]).write_text(page_html, encoding="utf-8")
-    for f in ("style.css", "site.js"):
-        shutil.copy(ROOT / "src" / f, OUT / f)
-    shutil.copy(ROOT / "src" / "icon.svg", OUT / "assets" / "icon.svg")
+        (out / page["file"]).write_text(page_html, encoding="utf-8")
+    shutil.copy(src / "style.css", out / "style.css")
+    shutil.copy(src / "site.js" if (src / "site.js").exists() else ROOT / "src" / "site.js", out / "site.js")
+    shutil.copy(src / "icon.svg", out / "assets" / "icon.svg")
     if (ROOT / "assets" / "photos").exists():
-        shutil.copytree(ROOT / "assets" / "photos", OUT / "assets" / "photos")
-    (OUT / ".nojekyll").write_text("")
+        shutil.copytree(ROOT / "assets" / "photos", out / "assets" / "photos")
+    if name == "v1":
+        (out / ".nojekyll").write_text("")
+    return problems
+
+
+def main():
+    problems = build_theme("v1") + build_theme("v2")
     for p in STAND:
         print(f"Pool {p}: " + ", ".join(f"{r['rank']}. {r['team']} {r['w']}-{r['l']} ({r['diff']:+d})" for r in STAND[p]))
     print("Placings: " + ", ".join(f"{i + 1}. {t}" for i, t in enumerate(PLACES)))
     if problems:
         print("\n".join(problems))
         sys.exit(1)
-    print(f"Built {len(SITE['pages'])} pages into docs/")
+    print(f"Built {len(SITE['pages'])} pages into docs/ and docs/v2/")
 
 
 if __name__ == "__main__":
