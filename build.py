@@ -16,17 +16,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
-# Two looks share the same content and data: v1 is the graded site at docs/, v2 is the
-# ui-ux-pro-max redesign (UST gold and black) previewed at docs/v2/.
+# The site uses the ui-ux-pro-max redesign (UST gold and black; sources in src/v2/).
+# The original green design (src/style.css, src/icon.svg) was the graded version until
+# Dec 14, 2026; it stays in git history. docs/v2/ only holds redirects for old preview links.
 THEMES = {
-    "v1": {"out": ROOT / "docs", "src": ROOT / "src",
-           "fonts": "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap",
-           "extra_head": ""},
-    "v2": {"out": ROOT / "docs" / "v2", "src": ROOT / "src" / "v2",
-           "fonts": "https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Source+Sans+3:wght@400;500;600;700&display=swap",
-           "extra_head": '<meta name="robots" content="noindex">\n'},
+    "main": {"out": ROOT / "docs", "src": ROOT / "src" / "v2",
+             "fonts": "https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Source+Sans+3:wght@400;500;600;700&display=swap",
+             "extra_head": ""},
 }
-THEME = THEMES["v1"]
+THEME = THEMES["main"]
 esc = html.escape
 
 
@@ -523,8 +521,6 @@ def build_theme(name):
     out, src = THEME["out"], THEME["src"]
     if out.exists():
         for child in out.iterdir():  # clear old output, but never another theme's folder inside it
-            if name == "v1" and child.name == "v2":
-                continue
             shutil.rmtree(child) if child.is_dir() else child.unlink()
     out.mkdir(parents=True, exist_ok=True)
     (out / "assets").mkdir()
@@ -544,20 +540,29 @@ def build_theme(name):
     shutil.copy(src / "icon.svg", out / "assets" / "icon.svg")
     if (ROOT / "assets" / "photos").exists():
         shutil.copytree(ROOT / "assets" / "photos", out / "assets" / "photos")
-    if name == "v1":
-        (out / ".nojekyll").write_text("")
+    (out / ".nojekyll").write_text("")
     return problems
 
 
 def main():
-    problems = build_theme("v1") + build_theme("v2")
+    problems = build_theme("main")
+    # Old preview links (/v2/...) forward to the same page on the main site.
+    redirect_dir = ROOT / "docs" / "v2"
+    redirect_dir.mkdir(exist_ok=True)
+    for page in SITE["pages"]:
+        target = "../" + page["file"]
+        (redirect_dir / page["file"]).write_text(
+            f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Moved</title>'
+            f'<meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={target}">'
+            f'<link rel="canonical" href="{target}"></head><body><p>This page moved to <a href="{target}">{target}</a>.</p></body></html>\n',
+            encoding="utf-8")
     for p in STAND:
         print(f"Pool {p}: " + ", ".join(f"{r['rank']}. {r['team']} {r['w']}-{r['l']} ({r['diff']:+d})" for r in STAND[p]))
     print("Placings: " + ", ".join(f"{i + 1}. {t}" for i, t in enumerate(PLACES)))
     if problems:
         print("\n".join(problems))
         sys.exit(1)
-    print(f"Built {len(SITE['pages'])} pages into docs/ and docs/v2/")
+    print(f"Built {len(SITE['pages'])} pages into docs/ (plus redirects in docs/v2/)")
 
 
 if __name__ == "__main__":

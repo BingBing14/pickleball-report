@@ -1,10 +1,10 @@
-# DESIGN-v2: gold and black redesign (preview at /v2/)
+# DESIGN-v2: gold and black redesign (the live site since Dec 14, 2026)
 
 Made with the `ui-ux-pro-max` skill (BingBing14/design-skills). Its design-system search for a
 university sports tournament report recommended the **Vibrant & Block-based** style with
 **Bebas Neue / Source Sans 3** type and a red palette. The group chose UST gold and black instead,
-to stay close to the team colour White and the university. Content and data are shared with v1
-(`content/`, `data/`); only `src/v2/` (style.css, icon.svg, site.js) differs.
+to stay close to the team colour White and the university. Its sources are `src/v2/` (style.css, icon.svg, site.js); content and data are in `content/` and `data/`.
+The original green design (DESIGN.md, `src/style.css`) was the graded version until Dec 14 and is kept for reference.
 
 ## Tokens
 | Token | Value | Role |

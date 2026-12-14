@@ -226,7 +226,7 @@
 
 
   /* ---------- Interactive court (Rules page) ---------- */
-  var court = document.querySelector('[data-court]');
+  var court = document.querySelector('section[data-court]');
   if (court) (function () {
     var D = JSON.parse(document.getElementById('court-data').textContent);
     var svg = court.querySelector('.cx-svg'), NS = 'http://www.w3.org/2000/svg';
